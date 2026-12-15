@@ -2,7 +2,7 @@
 
 **Islamillion** is an 8-bit daily trivia game with Islamic prompts. You play a lone traveler crossing the desert. Every valid answer counts, and rarer answers carry you further along the road, from the desert to Makkah.
 
-Play: https://ad3333m.github.io/Islamillion/
+Play: https://islamickrillion.pages.dev (mirror: https://ad3333m.github.io/Islamillion/)
 
 Forked from [YusufElloumi/Islamillion](https://github.com/YusufElloumi/Islamillion). This fork adds 24 new prompt sets (54 in total, about 1,550 accepted answers): women and places of the Quran, non-prophet figures, Juz 'Amma, wudu, parts of salah, articles of faith, the Hereafter, names of the Quran, dhikr, caliphs, sultans and commanders, reciters, fiqh rulings, the Prophet's family and names, Seerah events, special prayers, clothing, female companions, seats of learning, Eid and Sunnah foods, and charity.
 
