@@ -1,16 +1,16 @@
-# ISLAMILLION
+# RUH-ILLION
 
-**Islamillion** is an 8-bit daily trivia game with Islamic prompts. You play a lone traveler crossing the desert. Every valid answer counts, and rarer answers carry you further along the road, from the desert to Makkah.
+**Ruh-illion** is an 8-bit Islamic trivia game. A lone rider crosses the desert: every valid answer counts, and rarer answers (or quicker ones in quick rounds) carry you further along the road, from the desert to Makkah.
 
 Play: https://islamickrillion.pages.dev (mirror: https://ad3333m.github.io/Islamillion/)
 
-Forked from [YusufElloumi/Islamillion](https://github.com/YusufElloumi/Islamillion). This fork adds 24 new prompt sets (54 in total, about 1,550 accepted answers): women and places of the Quran, non-prophet figures, Juz 'Amma, wudu, parts of salah, articles of faith, the Hereafter, names of the Quran, dhikr, caliphs, sultans and commanders, reciters, fiqh rulings, the Prophet's family and names, Seerah events, special prayers, clothing, female companions, seats of learning, Eid and Sunnah foods, and charity.
+Started as a fork of [YusufElloumi/Islamillion](https://github.com/YusufElloumi/Islamillion), since rebuilt with its own look, name and question types. It adds 24 new prompt sets (54 in total, about 1,550 accepted answers): women and places of the Quran, non-prophet figures, Juz 'Amma, wudu, parts of salah, articles of faith, the Hereafter, names of the Quran, dhikr, caliphs, sultans and commanders, reciters, fiqh rulings, the Prophet's family and names, Seerah events, special prayers, clothing, female companions, seats of learning, Eid and Sunnah foods, and charity.
 
-- 7 prompts a day, the same for every player (chosen by UTC date)
-- 25 seconds per prompt
+- 7 questions a day, the same for every player (chosen by UTC date): 5 "name one" prompts (25 seconds each) and 2 quick rounds
+- **Quick rounds** are built from the same data: *Which came first?* (from the `t` years) and *Odd one out* (three answers from one prompt plus one from another topic). Tap the right one; the faster, the further you ride
 - Six stops on the journey, scored by how rare your answer is
 - Results screen with a copyable share grid, a test mode, streaks and stats (stored in `localStorage`)
-- **New run**: play as many extra runs as you like in five modes: Rarest, Most common (popular answers win), Oldest and Newest (history prompts, the earliest or latest answer wins), and Blitz (10 seconds a prompt)
+- **New run**: play as many extra runs as you like, filtered by topic (Quran, Seerah, History, Worship, Culture), skipping the questions you just played, with a personal best per mode. Five modes: Rarest, Most common (popular answers win), Oldest and Newest (history prompts, the earliest or latest answer wins), and Blitz (10 seconds a prompt)
 - The reveal is a pixel ride: a rider gallops past each stop and pulls up at the one your answer reached
 
 ## The journey (rarity tiers)
@@ -32,11 +32,9 @@ The last three stops follow the well-known hadith on the three mosques: Al-Masji
 | File | What it is |
 |---|---|
 | `index.html` | The whole app: HTML, CSS, pixel sprites and JS. No build step. |
-| `desert-art.js` | The pixel-art desert background, painted in code with flat colours so it stays sharp on any screen. |
-| `preview.mjs` | `node preview.mjs 3 out.png` renders the background to a PNG without a browser, so you can tweak it. |
 | `prompts.json` | Prompts, accepted answers, aliases and rarity estimates. |
 | `embed.py` | Copies `prompts.json` into `index.html` so the page also works when opened from disk. |
-| `test.mjs` | Checks the logic: alias collisions, that every alias matches, the tiers, and the daily seed. |
+| `test.mjs` | Checks the logic: alias collisions, that every alias matches, the tiers, the daily seed, topics and quick rounds. |
 
 ## Run locally
 
@@ -80,7 +78,7 @@ What the fields mean:
 - `numbered` (optional): set to `true` so "1", "2"… also match answers by position (used for surahs).
 - `t` (optional, per answer): a year CE (negative for BCE) used by the Oldest and Newest modes. Give it to every answer in the prompt or to none; a prompt with 5+ timed answers joins those modes. Set `"tUnit": "order"` on the prompt when `t` is a sequence number instead of a year, and `tl` on an answer to override its label.
 
-Then run `node test.mjs` to catch clashing aliases, and `python3 embed.py` to refresh the copy embedded in `index.html`.
+Add the new `id` to a topic in `CONFIG.TOPICS` in `index.html`, then run `node test.mjs` to catch clashing aliases, and `python3 embed.py` to refresh the copy embedded in `index.html`.
 
 Matching is forgiving. It ignores case, accents, apostrophes, hyphens and leading articles (`Al-Fatihah` = `fatiha`), and it accepts common transliteration swaps (`ee/oo/ou/o/y/dh`), a trailing `-h`, plurals and small typos.
 

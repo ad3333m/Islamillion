@@ -2,7 +2,7 @@
 import fs from "node:fs";
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const core = html.split("// <core>")[1].split("// </core>")[0];
-const api = new Function(core + "; return { tierInfo, normalize, matchAnswer, indexPrompt, tierFor, oneIn, pickDaily, dayNumber, scoreAnswer, shareText, CONFIG, pickRun, isTimed, modeOf };")();
+const api = new Function(core + "; return { tierInfo, normalize, matchAnswer, indexPrompt, tierFor, oneIn, pickDaily, dayNumber, scoreAnswer, shareText, CONFIG, pickRun, isTimed, modeOf, topicOf, buildRound, makeFirst, makeOdd, mulberry32, quickScore };")();
 const data = JSON.parse(fs.readFileSync(new URL("./prompts.json", import.meta.url), "utf8"));
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
@@ -46,6 +46,23 @@ ok(sc("prophets", "Adam", "oldest") === 6 && sc("prophets", "Muhammad", "oldest"
 ok(sc("prophets", "Muhammad", "newest") === 6 && sc("caliphs", "Abu Bakr", "oldest") === 6, "newest/oldest ends");
 for (const p of data.prompts) { const n = p.answers.filter(a => a.t != null).length; ok(n === 0 || n === p.answers.length, `${p.id}: ${n}/${p.answers.length} answers have t`); }
 for (const m of ["oldest", "newest"]) ok(api.pickRun(data.prompts, m, 7).length === 7 && api.pickRun(data.prompts, m, 7).every(api.isTimed), m + " run picks 7 timed prompts");
+// Topics, no-repeat runs, quick rounds
+data.prompts.forEach(p => ok(api.topicOf(p.id), `${p.id} has no topic`));
+const quranRun = api.pickRun(data.prompts, "rare", 5, Math.random, "quran");
+ok(quranRun.every(p => api.topicOf(p.id) === "quran"), "topic run stays on topic");
+const recent = data.prompts.slice(0, 40).map(p => p.id);
+ok(api.pickRun(data.prompts, "rare", 5, Math.random, "all", recent).every(p => !recent.includes(p.id)), "new run skips recent prompts");
+const rnd = api.mulberry32(7);
+for (let k = 0; k < 300; k++) {
+  const f = api.makeFirst(data.prompts, rnd), o = api.makeOdd(data.prompts, data.prompts, rnd);
+  ok(f && f.options.length === 2 && f.options.every(x => f.correct.t <= x.t), "which-came-first picks the older one");
+  ok(o && o.options.length === 4 && o.options.filter(x => o.prompt.answers.includes(x)).length === 3 && !api.matchAnswer(o.prompt, o.correct.a).answer, `odd one out: ${o && o.correct.a} in ${o && o.prompt.id}`);
+}
+const round = api.buildRound(data.prompts.slice(0, 5), data.prompts, rnd, "rare", "all");
+ok(round.length === 7 && round.filter(x => x.type !== "name").length === 2, "round = 5 name + 2 quick");
+const ft = api.makeFirst(data.prompts, rnd);
+ok(api.quickScore(ft, ft.correct, 1000, 12).tier === 6 && api.quickScore(ft, ft.correct, 11000, 12).tier === 1 && api.quickScore(ft, null, 0, 12).tier === 0, "quick rounds score by speed");
+console.log("sample odd one out:", [1, 2, 3].map(() => { const o = api.makeOdd(data.prompts, data.prompts, rnd); return `${o.prompt.short}: ${o.options.map(x => x.a).join("/")} -> ${o.correct.a}`; }).join(" | "));
 console.log("timed prompts:", data.prompts.filter(api.isTimed).map(p => p.id).join(", "));
 const tierDist = [0,0,0,0,0,0,0];
 data.prompts.forEach(p => p.answers.forEach(x => tierDist[api.scoreAnswer(p, x).tier]++));
