@@ -2,7 +2,7 @@
 import fs from "node:fs";
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const core = html.split("// <core>")[1].split("// </core>")[0];
-const api = new Function(core + "; return { tierInfo, normalize, matchAnswer, indexPrompt, tierFor, oneIn, pickDaily, dayNumber, scoreAnswer, shareText, CONFIG, pickRun, isTimed, modeOf, topicOf, buildRound, makeFirst, makeOdd, mulberry32, quickScore, SCENES, sceneFor };")();
+const api = new Function(core + "; return { tierInfo, normalize, matchAnswer, indexPrompt, tierFor, oneIn, pickDaily, dayNumber, scoreAnswer, shareText, CONFIG, pickRun, isTimed, modeOf, topicOf, buildRound, makeFirst, makeOdd, makeOrder, makeTF, makeSurah, AYAHS, mulberry32, quickScore, SCENES, sceneFor };")();
 const data = JSON.parse(fs.readFileSync(new URL("./prompts.json", import.meta.url), "utf8"));
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
@@ -58,6 +58,18 @@ for (let k = 0; k < 300; k++) {
   ok(f && f.options.length === 2 && f.options.every(x => f.correct.t <= x.t), "which-came-first picks the older one");
   ok(o && o.options.length === 4 && o.options.filter(x => o.prompt.answers.includes(x)).length === 3 && !api.matchAnswer(o.prompt, o.correct.a).answer, `odd one out: ${o && o.correct.a} in ${o && o.prompt.id}`);
 }
+const surahNames = new Set(data.prompts.find(p => p.id === "surahs").answers.map(a => a.a));
+api.AYAHS.forEach(([x, s]) => ok(surahNames.has(s), "ayah surah spelt like the surah list: " + s));
+for (let k = 0; k < 300; k++) {
+  const r = api.makeOrder(data.prompts, rnd), t = api.makeTF(data.prompts, data.prompts, rnd), s = api.makeSurah(data.prompts, rnd);
+  ok(r && r.options.length === 4 && r.correct.order.every((x, i, o) => !i || o[i - 1].t < x.t) && r.options.every(x => r.correct.order.includes(x)), "order: 4 answers, earliest first");
+  ok(t && t.options.length === 2 && t.options.includes(t.correct), "true/false has its answer");
+  if (t && / is one of: /.test(t.text)) { const x = t.text.split(" is one of: ")[0]; ok(!!api.matchAnswer(t.prompt, x).answer === (t.correct === t.options[0]), "true/false fits: " + t.text); }
+  ok(s.options.length === 4 && new Set(s.options.map(o => o.a)).size === 4 && s.options.includes(s.correct), "which surah: 4 different options");
+}
+const kinds = new Set(); for (let k = 0; k < 60; k++) api.buildRound(data.prompts.slice(0, 5), data.prompts, rnd, "rare", "all").forEach(x => kinds.add(x.type));
+ok(["name", "first", "odd", "order", "tf", "surah"].every(k => kinds.has(k)), "rounds mix every quick kind: " + [...kinds]);
+ok(api.buildRound(data.prompts.slice(0, 5), data.prompts, rnd, "oldest", "all").filter(x => x.type !== "name").every(x => x.type === "first" || x.type === "order"), "timeline modes keep time rounds");
 const round = api.buildRound(data.prompts.slice(0, 5), data.prompts, rnd, "rare", "all");
 const byId = id => data.prompts.find(p => p.id === id), ansOf = (id, a) => byId(id).answers.find(x => x.a === a);
 api.SCENES.forEach(sc => {

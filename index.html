@@ -114,6 +114,9 @@ p { margin: 0 0 10px; color: var(--mut); }
 .pick button { padding: 18px 10px; background: var(--surf); border: 2px solid var(--line); box-shadow: 4px 4px 0 var(--shadow); font: 700 20px var(--f-head); overflow-wrap: anywhere; }
 .pick button:hover:not(:disabled) { border-color: var(--gold); }
 .pick button:disabled { cursor: default; opacity: .55; }
+.pick button[data-n]::before { content: attr(data-n) ". "; color: var(--gold); }
+.pick button.picked { border-color: var(--gold); }
+.q h2.ayah { font-size: clamp(20px, 5vw, 26px); line-height: 1.35; }
 .pick button.right { border-color: var(--green); color: var(--green); opacity: 1; }
 .pick button.wrong { border-color: var(--rose); color: var(--rose); opacity: 1; animation: shake .3s steps(6); }
 
@@ -414,7 +417,7 @@ const COPY = {
   testRound: "Test 1–5",
   rules: [
     "7 questions. Most ask you to name one thing: any valid answer counts, and the rarer it is, the further you ride.",
-    "Quick rounds (which came first, odd one out) are tap-to-answer: get it right fast to ride furthest.",
+    "Quick rounds (which came first, odd one out, put 4 in order, which surah, true or false) are tap-to-answer: get it right fast to ride furthest.",
     "Today's 7 are the same for everyone and build your streak.",
     "New run: pick a mode and a topic and play as often as you like. Questions you just played are skipped.",
     "Stuck? New run gives you one hint per 7 questions: it shows the first letters of some answers, for half points.",
@@ -452,6 +455,13 @@ const COPY = {
   popularRare: (pop, rare) => `Common: ${pop}. Rare: ${rare}.`,
   timeExample: (mode, name) => `The ${mode === "oldest" ? "oldest" : "newest"} answer: ${name}.`,
   firstQ: "Which came first?",
+  orderQ: "Put these in order",
+  orderSub: s => `${s} · tap the earliest first`,
+  surahSub: "Which surah is this ayah from? (English meaning)",
+  tfSub: "True or false?",
+  tfTrue: "True", tfFalse: "False",
+  tfFits: (a, s) => `${a} is one of: ${s}`,
+  tfBefore: (a, b) => `${a} came before ${b}.`,
   oddQ: "Odd one out",
   oddSub: s => `Three fit “${s}”. One doesn't.`,
   correctIn: s => `Correct · ${s}s`,
@@ -770,13 +780,163 @@ function makeOdd(prompts, all, rand) {
   }
   return null;
 }
-/** A round: the name-one prompts with two quick rounds slotted in (timeline modes get two "which came first"). */
+/* ---------- "Which surah?": well-known ayahs in English (meaning, not exact wording). Each line was picked so no other surah in this list says the same thing. ---------- */
+const AYAHS = [
+  ["You alone we worship, and You alone we ask for help.", "Al-Fatiha"],
+  ["Not the path of those who earned anger, nor of those who went astray.", "Al-Fatiha"],
+  ["Allah: there is no god but Him, the Ever-Living. Neither drowsiness nor sleep overtakes Him.", "Al-Baqarah"],
+  ["There is no compulsion in religion.", "Al-Baqarah"],
+  ["So remember Me, and I will remember you.", "Al-Baqarah"],
+  ["Fasting has been prescribed for you, as it was prescribed for those before you.", "Al-Baqarah"],
+  ["The month of Ramadan, in which the Quran was sent down.", "Al-Baqarah"],
+  ["When My servants ask you about Me, I am near.", "Al-Baqarah"],
+  ["Our Lord, give us good in this world and good in the Hereafter, and protect us from the Fire.", "Al-Baqarah"],
+  ["Allah commands you to slaughter a cow.", "Al-Baqarah"],
+  ["Hold firmly to the rope of Allah, all together, and do not be divided.", "Al Imran"],
+  ["The religion with Allah is Islam.", "Al Imran"],
+  ["This day I have perfected your religion for you.", "Al-Ma'idah"],
+  ["Whoever kills a soul, it is as if he has killed all of mankind.", "Al-Ma'idah"],
+  ["O Isa son of Maryam, can your Lord send down to us a table spread from heaven?", "Al-Ma'idah"],
+  ["Do not grieve: Allah is with us.", "At-Tawbah"],
+  ["O my son, come aboard with us, and do not be with the disbelievers.", "Hud"],
+  ["I saw eleven stars, and the sun and the moon: I saw them bowing down to me.", "Yusuf"],
+  ["We tell you the best of stories.", "Yusuf"],
+  ["Truly, in the remembrance of Allah do hearts find rest.", "Ar-Ra'd"],
+  ["If you are grateful, I will surely give you more.", "Ibrahim"],
+  ["And your Lord inspired the bee: make homes in the mountains and the trees.", "An-Nahl"],
+  ["Invite to the way of your Lord with wisdom and good advice.", "An-Nahl"],
+  ["Glory be to Him who took His servant by night from Al-Masjid al-Haram to Al-Masjid al-Aqsa.", "Al-Isra"],
+  ["Be good to your parents. Do not even say \"uff\" to them.", "Al-Isra"],
+  ["My Lord, have mercy on them, as they raised me when I was small.", "Al-Isra"],
+  ["Truth has come and falsehood has vanished.", "Al-Isra"],
+  ["Do you think the people of the cave and the inscription were a wonder among Our signs?", "Al-Kahf"],
+  ["Never say of anything, \"I will do that tomorrow,\" without adding \"if Allah wills.\"", "Al-Kahf"],
+  ["I am only a messenger from your Lord, to give you a pure son.", "Maryam"],
+  ["Shake the trunk of the palm tree towards you, and fresh ripe dates will fall on you.", "Maryam"],
+  ["My Lord, open my chest for me and make my task easy for me.", "Ta-Ha"],
+  ["My Lord, increase me in knowledge.", "Ta-Ha"],
+  ["There is no god but You. Glory be to You! I have been one of the wrongdoers.", "Al-Anbiya"],
+  ["We have not sent you except as a mercy to the worlds.", "Al-Anbiya"],
+  ["Allah is the Light of the heavens and the earth.", "An-Nur"],
+  ["An ant said: O ants, go into your homes, so Sulayman and his army do not crush you.", "An-Naml"],
+  ["We inspired the mother of Musa: suckle him, and if you fear for him, put him in the river.", "Al-Qasas"],
+  ["O my son, do not associate anything with Allah.", "Luqman"],
+  ["In the Messenger of Allah you have an excellent example.", "Al-Ahzab"],
+  ["Muhammad is not the father of any of your men, but the Messenger of Allah and the seal of the prophets.", "Al-Ahzab"],
+  ["Allah and His angels send blessings on the Prophet.", "Al-Ahzab"],
+  ["And the sun runs to its resting place: that is the decree of the Almighty, the All-Knowing.", "Ya-Sin"],
+  ["O My servants who have wronged themselves, do not despair of the mercy of Allah.", "Az-Zumar"],
+  ["Call on Me, and I will answer you.", "Ghafir"],
+  ["We have given you a clear victory.", "Al-Fath"],
+  ["The believers are brothers, so make peace between your brothers.", "Al-Hujurat"],
+  ["Do not spy, and do not backbite one another.", "Al-Hujurat"],
+  ["We made you into nations and tribes so that you may know one another.", "Al-Hujurat"],
+  ["We are closer to him than his jugular vein.", "Qaf"],
+  ["I did not create the jinn and mankind except to worship Me.", "Adh-Dhariyat"],
+  ["So which of the favours of your Lord will you deny?", "Ar-Rahman"],
+  ["Is the reward for good anything but good?", "Ar-Rahman"],
+  ["None touch it except the purified.", "Al-Waqi'ah"],
+  ["We sent down iron, in which is great strength and benefits for people.", "Al-Hadid"],
+  ["He is Allah, the Creator, the Maker, the Shaper. His are the most beautiful names.", "Al-Hashr"],
+  ["When the call to prayer is made on Friday, hurry to the remembrance of Allah and leave trade.", "Al-Jumu'ah"],
+  ["Whoever is mindful of Allah, He will make a way out for him and provide for him from where he does not expect.", "At-Talaq"],
+  ["Blessed is He in whose hand is the dominion.", "Al-Mulk"],
+  ["He created death and life to test which of you is best in deeds.", "Al-Mulk"],
+  ["Nun. By the pen and what they write.", "Al-Qalam"],
+  ["And you are truly of a great character.", "Al-Qalam"],
+  ["Ask your Lord for forgiveness, He is ever forgiving. He will send down rain on you in abundance.", "Nuh"],
+  ["O you wrapped in garments, stand in prayer at night, except a little.", "Al-Muzzammil"],
+  ["Recite the Quran slowly and clearly.", "Al-Muzzammil"],
+  ["O you covered in a cloak, arise and warn.", "Al-Muddaththir"],
+  ["They give food, despite loving it, to the poor, the orphan and the captive.", "Al-Insan"],
+  ["What are they asking one another about? About the great news.", "An-Naba"],
+  ["Did We not make the earth a resting place, and the mountains as pegs?", "An-Naba"],
+  ["He frowned and turned away, because the blind man came to him.", "Abasa"],
+  ["When the sun is wrapped up in darkness.", "At-Takwir"],
+  ["When the sky breaks apart, and when the stars fall scattered.", "Al-Infitar"],
+  ["Woe to those who give short measure.", "Al-Mutaffifin"],
+  ["By the sky with its great constellations.", "Al-Buruj"],
+  ["Glorify the name of your Lord, the Most High.", "Al-A'la"],
+  ["Do they not look at the camels, how they were created?", "Al-Ghashiyah"],
+  ["O soul at peace, return to your Lord, pleased and pleasing.", "Al-Fajr"],
+  ["By the sun and its morning brightness.", "Ash-Shams"],
+  ["Did He not find you an orphan and give you shelter?", "Ad-Duha"],
+  ["As for the blessing of your Lord, speak of it.", "Ad-Duha"],
+  ["Did We not open your chest for you?", "Ash-Sharh"],
+  ["Truly, with hardship comes ease.", "Ash-Sharh"],
+  ["We created man in the best of forms.", "At-Tin"],
+  ["Read in the name of your Lord who created.", "Al-Alaq"],
+  ["We sent it down on the Night of Decree.", "Al-Qadr"],
+  ["Those who believe and do good deeds are the best of creation.", "Al-Bayyinah"],
+  ["When the earth is shaken with its final quake.", "Az-Zalzalah"],
+  ["Whoever does an atom's weight of good will see it.", "Az-Zalzalah"],
+  ["By the charging horses, panting.", "Al-Adiyat"],
+  ["The Striking Calamity! What is the Striking Calamity?", "Al-Qari'ah"],
+  ["Competing for more distracts you, until you visit the graves.", "At-Takathur"],
+  ["By time, mankind is surely in loss.", "Al-Asr"],
+  ["Have you not seen what your Lord did to the people of the elephant?", "Al-Fil"],
+  ["Let them worship the Lord of this House, who fed them against hunger and made them safe from fear.", "Quraysh"],
+  ["Have you seen the one who denies the Judgement? He is the one who pushes away the orphan.", "Al-Ma'un"],
+  ["We have given you abundant good, so pray to your Lord and sacrifice.", "Al-Kawthar"],
+  ["Say: O disbelievers, I do not worship what you worship.", "Al-Kafirun"],
+  ["When the help of Allah comes, and the victory.", "An-Nasr"],
+  ["May the hands of Abu Lahab perish.", "Al-Masad"],
+  ["Say: He is Allah, the One.", "Al-Ikhlas"],
+  ["Say: I seek refuge in the Lord of the daybreak.", "Al-Falaq"],
+  ["Say: I seek refuge in the Lord of mankind.", "An-Nas"]
+];
+
+/** "Put these in order": four answers from a timed prompt, spaced out in time; correct.order is earliest first. */
+function makeOrder(prompts, rand) {
+  const timed = prompts.filter(isTimed);
+  for (let k = 0; k < 60 && timed.length; k++) {
+    const p = timed[Math.floor(rand() * timed.length)], gap = p.tUnit === "order" ? 2 : 25, pick = [];
+    for (const a of shuffled(p.answers.filter(a => a.t != null && known(p, a, 0.5)), rand)) if (pick.length < 4 && pick.every(b => Math.abs(a.t - b.t) >= gap)) pick.push(a);
+    if (pick.length < 4) continue;
+    const order = [...pick].sort((x, y) => x.t - y.t);
+    return { type: "order", id: "order:" + p.id, prompt: p, text: COPY.orderQ, sub: COPY.orderSub(p.short), options: pick, correct: { a: order.map(x => x.a).join(" → "), order } };
+  }
+  return null;
+}
+/** "True or false": either "X came before Y" or "X is one of: <list>" (the false ones reuse the odd-one-out check). */
+function makeTF(prompts, all, rand) {
+  const T = { a: COPY.tfTrue }, F = { a: COPY.tfFalse }, truth = rand() < 0.5;
+  const f = rand() < 0.4 ? makeFirst(prompts, rand) : null;
+  if (f) {
+    const later = f.options.find(o => o !== f.correct), [a, b] = truth ? [f.correct, later] : [later, f.correct];
+    return { type: "tf", id: "tf:" + f.prompt.id, prompt: f.prompt, text: COPY.tfBefore(a.a, b.a), sub: COPY.tfSub, options: [T, F], correct: truth ? T : F };
+  }
+  const As = prompts.filter(p => !p.sacred && p.answers.length >= 8);
+  for (let k = 0; k < 60 && As.length; k++) {   // false ones come from the same topic, so they are not giveaways
+    const A = As[Math.floor(rand() * As.length)], fits = n => { const m = matchAnswer(A, n); return !!m.answer || m.error === "ambiguous"; };
+    const Bs = all.filter(p => p !== A && !p.sacred && topicOf(p.id) === topicOf(A.id)), B = Bs[Math.floor(rand() * Bs.length)];
+    const xs = truth ? A.answers.filter(a => known(A, a, 1)) : B ? B.answers.filter(b => known(B, b, 2) && ![b.a, ...(b.alt || [])].some(fits)) : [];
+    if (!xs.length) continue;
+    const x = xs[Math.floor(rand() * xs.length)];
+    return { type: "tf", id: "tf:" + A.id, prompt: A, text: COPY.tfFits(x.a, A.short), sub: COPY.tfSub, options: [T, F], correct: truth ? T : F };
+  }
+  return null;
+}
+/** "Which surah?": an ayah's meaning and four surahs from the list. */
+function makeSurah(all, rand) {
+  const [text, s] = AYAHS[Math.floor(rand() * AYAHS.length)], correct = { a: s };
+  const others = shuffled([...new Set(AYAHS.map(x => x[1]))].filter(n => n !== s), rand).slice(0, 3).map(a => ({ a }));
+  return { type: "surah", id: "surah:" + s, prompt: all.find(p => p.id === "surahs") || null, text: `“${text}”`, sub: COPY.surahSub, options: shuffled([correct, ...others], rand), correct };
+}
+const QUICK = {
+  first: (pool, all, rand) => makeFirst(pool, rand) || makeFirst(all, rand),
+  odd: (pool, all, rand) => makeOdd(pool, all, rand) || makeOdd(all, all, rand),
+  order: (pool, all, rand) => makeOrder(pool, rand) || makeOrder(all, rand),
+  tf: (pool, all, rand) => makeTF(pool, all, rand) || makeTF(all, all, rand),
+  surah: (pool, all, rand) => makeSurah(all, rand)
+};
+/** A round: the name-one prompts with two quick rounds of different kinds slotted in (timeline modes get time-based ones). */
 function buildRound(names, all, rand, style, topic) {
   const items = names.map(p => ({ type: "name", prompt: p }));
-  const pool = topicPool(all, topic);
-  const first = () => makeFirst(pool, rand) || makeFirst(all, rand);
-  const odd = () => makeOdd(pool, all, rand) || makeOdd(all, all, rand);
-  const quick = [first(), modeOf(style).timeline ? first() : odd()].filter(Boolean);
+  const pool = topicPool(all, topic), quranOk = !topic || topic === "all" || topic === "quran";
+  const kinds = modeOf(style).timeline ? ["first", "order"] : shuffled(["first", "odd", "order", "tf", ...(quranOk ? ["surah"] : [])], rand);
+  const quick = [];
+  for (const k of kinds) { if (quick.length < 2) { const q = QUICK[k](pool, all, rand); if (q) quick.push(q); } }
   CONFIG.QUICK_AT.forEach((at, k) => { if (quick[k]) items.splice(Math.min(at, items.length), 0, quick[k]); });
   return items;
 }
@@ -2293,9 +2453,10 @@ function showItem() {
     setTimeout(() => input.focus({ preventScroll: true }), 30);
   } else {
     const box = $("#pick"); box.innerHTML = ""; box.className = "pick" + (it.options.length > 2 ? " four" : "");
-    it.options.forEach(o => { const b = el("button", { type: "button" }, o.a); b.addEventListener("click", () => pickOption(o, b)); box.append(b); });
+    it.options.forEach(o => { const b = el("button", { type: "button" }, o.a); b.addEventListener("click", () => it.type === "order" ? tapOrder(o, b) : pickOption(o, b)); box.append(b); });
   }
-  G.limit = name ? G.seconds : G.quickSeconds;
+  G.limit = name ? G.seconds : Math.round(G.quickSeconds * ({ order: 1.75, surah: 1.5 }[it.type] || 1));
+  $("#q-text").classList.toggle("ayah", it.type === "surah"); G.seq = [];
   G.started = performance.now();
   startTimer(G.limit);
 }
@@ -2340,6 +2501,18 @@ function useHint() {
 /** A prompt's answers, most common first, leaving out one. */
 function byRarity(p, skip) { return p.answers.filter(a => a !== skip).sort((x, y) => Rarity.pct(p, y) - Rarity.pct(p, x)); }
 
+/** "Put these in order": each tap numbers a button; the fourth tap checks the order. */
+function tapOrder(o, btn) {
+  if (!G || G.locked || G.seq.includes(o)) return;
+  G.seq.push(o); btn.dataset.n = G.seq.length; btn.classList.add("picked"); Sfx.stop(G.seq.length);
+  if (G.seq.length < 4) return;
+  G.locked = true; stopTimer();
+  const it = G.items[G.i], ms = performance.now() - G.started, order = it.correct.order, right = G.seq.every((x, i) => x === order[i]);
+  [...$("#pick").children].forEach((b, i) => { b.disabled = true; b.classList.add(G.seq[b.dataset.n - 1] === order[b.dataset.n - 1] ? "right" : "wrong"); });
+  if (!right) Sfx.wrong();
+  setTimeout(() => resolveItem(right ? it.correct : { a: G.seq.map(x => x.a).join(" → ") }, right ? "right" : "wrong", ms), 900);
+}
+
 function pickOption(o, btn) {
   if (!G || G.locked) return;
   G.locked = true; stopTimer();
@@ -2376,7 +2549,7 @@ async function resolveItem(answer, how, ms) {
     r.detail = r.tier ? COPY.correctIn((ms / 1000).toFixed(1)) : COPY.wrongWas(it.correct.a);
   }
   r.how = how;
-  if (r.tier && answer) r.scene = sceneFor(it.prompt, answer, Math.random);
+  if (r.tier && answer && it.prompt) r.scene = sceneFor(it.prompt, answer, Math.random);
   G.results.push(r);
   if (G.endless && !r.tier) G.lives--;
   await reveal(r, answer ? answer.a : how === "timeout" ? COPY.timesUp : COPY.passed);

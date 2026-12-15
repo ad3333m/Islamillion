@@ -7,7 +7,7 @@ Play: https://islamickrillion.pages.dev (mirror: https://ad3333m.github.io/Islam
 Started as a fork of [YusufElloumi/Islamillion](https://github.com/YusufElloumi/Islamillion), since rebuilt with its own look, name and question types. It has 150 prompt sets (about 3,950 accepted answers) across Quran, Seerah, History, Worship and Culture.
 
 - 7 questions a day, the same for every player (chosen by UTC date): 5 "name one" prompts (25 seconds each) and 2 quick rounds
-- **Quick rounds** are built from the same data: *Which came first?* (from the `t` years) and *Odd one out* (three answers from one prompt plus one from another topic). Tap the right one; the faster, the further you ride
+- **Quick rounds** are built from the same data: *Which came first?* and *Put these in order* (from the `t` years), *Odd one out*, *True or false* ("X came before Y" or "X is one of: list") and *Which surah?* (102 well-known ayahs in English meaning, `AYAHS` in `index.html`). Each round mixes two different kinds. Tap the right one; the faster, the further you ride
 - Six stops on the journey, scored by how rare your answer is
 - Results screen with a copyable share grid, a test mode, streaks and stats (stored in `localStorage`)
 - **New run**: play as many extra runs as you like, filtered by topic (Quran, Seerah, History, Worship, Culture), skipping the questions you just played, with a personal best per mode. Six modes: Rarest, Most common (popular answers win), Oldest and Newest (history prompts, the earliest or latest answer wins), Blitz (10 seconds a prompt) and Endless (no question limit, the run ends when you get lost 3 times)
