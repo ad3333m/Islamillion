@@ -2,7 +2,7 @@
 import fs from "node:fs";
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const core = html.split("// <core>")[1].split("// </core>")[0];
-const api = new Function(core + "; return { tierInfo, normalize, matchAnswer, indexPrompt, tierFor, oneIn, pickDaily, dayNumber, scoreAnswer, shareText, CONFIG, pickRun, isTimed, modeOf, topicOf, buildRound, makeFirst, makeOdd, mulberry32, quickScore };")();
+const api = new Function(core + "; return { tierInfo, normalize, matchAnswer, indexPrompt, tierFor, oneIn, pickDaily, dayNumber, scoreAnswer, shareText, CONFIG, pickRun, isTimed, modeOf, topicOf, buildRound, makeFirst, makeOdd, mulberry32, quickScore, SCENES, sceneFor };")();
 const data = JSON.parse(fs.readFileSync(new URL("./prompts.json", import.meta.url), "utf8"));
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
@@ -59,6 +59,14 @@ for (let k = 0; k < 300; k++) {
   ok(o && o.options.length === 4 && o.options.filter(x => o.prompt.answers.includes(x)).length === 3 && !api.matchAnswer(o.prompt, o.correct.a).answer, `odd one out: ${o && o.correct.a} in ${o && o.prompt.id}`);
 }
 const round = api.buildRound(data.prompts.slice(0, 5), data.prompts, rnd, "rare", "all");
+const byId = id => data.prompts.find(p => p.id === id), ansOf = (id, a) => byId(id).answers.find(x => x.a === a);
+api.SCENES.forEach(sc => {
+  sc.prompts.forEach(id => ok(byId(id), `scene ${sc.id}: no prompt ${id}`));
+  ok(data.prompts.some(p => p.answers.some(a => sc.answers.test(a.a))), `scene ${sc.id}: its answers match nothing`);
+});
+ok(api.sceneFor(byId("sahaba"), ansOf("sahaba", "Ali ibn Abi Talib"), () => 0.99) === "khaybar", "Ali always plays Khaybar");
+ok(api.sceneFor(byId("boy-names"), ansOf("boy-names", "Ali"), () => 0.99) === null, "Ali the name plays the ride");
+ok(api.sceneFor(byId("hajj"), byId("hajj").answers[0], () => 0) !== null && api.sceneFor(byId("charity"), byId("charity").answers[0], () => 0) === null, "prompt scenes only where they fit");
 ok(round.length === 7 && round.filter(x => x.type !== "name").length === 2, "round = 5 name + 2 quick");
 const ft = api.makeFirst(data.prompts, rnd);
 ok(api.quickScore(ft, ft.correct, 1000, 12).tier === 6 && api.quickScore(ft, ft.correct, 11000, 12).tier === 1 && api.quickScore(ft, null, 0, 12).tier === 0, "quick rounds score by speed");
