@@ -2,7 +2,7 @@
 import fs from "node:fs";
 const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const core = html.split("// <core>")[1].split("// </core>")[0];
-const api = new Function(core + "; return { tierInfo, normalize, matchAnswer, indexPrompt, tierFor, oneIn, pickDaily, dayNumber, scoreAnswer, shareText, CONFIG };")();
+const api = new Function(core + "; return { tierInfo, normalize, matchAnswer, indexPrompt, tierFor, oneIn, pickDaily, dayNumber, scoreAnswer, shareText, CONFIG, pickRun, isTimed, modeOf };")();
 const data = JSON.parse(fs.readFileSync(new URL("./prompts.json", import.meta.url), "utf8"));
 let fail = 0;
 const ok = (cond, msg) => { if (!cond) { fail++; console.log("FAIL", msg); } };
@@ -39,6 +39,14 @@ for (const d of data.dummy) {
 const a = api.pickDaily(data.prompts, "2026-12-10", 7).map(p => p.id), b = api.pickDaily(data.prompts, "2026-12-10", 7).map(p => p.id);
 ok(a.join() === b.join() && new Set(a).size === 7, "daily deterministic");
 console.log("Day", api.dayNumber("2026-12-10"), a.join(", "));
+// Modes: common flips rarity, oldest/newest rank by "t"
+const sc = (id, input, mode) => { const p = P(id); return api.scoreAnswer(p, api.matchAnswer(p, input).answer, mode).tier; };
+ok(sc("prophets", "Muhammad", "rare") === 1 && sc("prophets", "Muhammad", "common") === 6, "common mode flips tiers");
+ok(sc("prophets", "Adam", "oldest") === 6 && sc("prophets", "Muhammad", "oldest") === 1, "oldest: Adam rides to Makkah");
+ok(sc("prophets", "Muhammad", "newest") === 6 && sc("caliphs", "Abu Bakr", "oldest") === 6, "newest/oldest ends");
+for (const p of data.prompts) { const n = p.answers.filter(a => a.t != null).length; ok(n === 0 || n === p.answers.length, `${p.id}: ${n}/${p.answers.length} answers have t`); }
+for (const m of ["oldest", "newest"]) ok(api.pickRun(data.prompts, m, 7).length === 7 && api.pickRun(data.prompts, m, 7).every(api.isTimed), m + " run picks 7 timed prompts");
+console.log("timed prompts:", data.prompts.filter(api.isTimed).map(p => p.id).join(", "));
 const tierDist = [0,0,0,0,0,0,0];
 data.prompts.forEach(p => p.answers.forEach(x => tierDist[api.scoreAnswer(p, x).tier]++));
 console.log("answers per tier 1..6:", tierDist.slice(1).join(" / "), "| total answers:", tierDist.reduce((s,n)=>s+n));

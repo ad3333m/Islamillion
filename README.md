@@ -9,7 +9,9 @@ Forked from [YusufElloumi/Islamillion](https://github.com/YusufElloumi/Islamilli
 - 7 prompts a day, the same for every player (chosen by UTC date)
 - 25 seconds per prompt
 - Six stops on the journey, scored by how rare your answer is
-- Results screen with a copyable share grid, plus practice mode, a test mode, streaks and stats (stored in `localStorage`)
+- Results screen with a copyable share grid, a test mode, streaks and stats (stored in `localStorage`)
+- **New run**: play as many extra runs as you like in five modes: Rarest, Most common (popular answers win), Oldest and Newest (history prompts, the earliest or latest answer wins), and Blitz (10 seconds a prompt)
+- The reveal is a pixel ride: a rider gallops past each stop and pulls up at the one your answer reached
 
 ## The journey (rarity tiers)
 
@@ -76,6 +78,7 @@ What the fields mean:
 - `ignore` (optional): words dropped when matching, so "Nile River" matches "Nile".
 - `sacred` (optional): set to `true` to stop example answers showing when a player misses (used for the 99 Names).
 - `numbered` (optional): set to `true` so "1", "2"… also match answers by position (used for surahs).
+- `t` (optional, per answer): a year CE (negative for BCE) used by the Oldest and Newest modes. Give it to every answer in the prompt or to none; a prompt with 5+ timed answers joins those modes. Set `"tUnit": "order"` on the prompt when `t` is a sequence number instead of a year, and `tl` on an answer to override its label.
 
 Then run `node test.mjs` to catch clashing aliases, and `python3 embed.py` to refresh the copy embedded in `index.html`.
 
@@ -95,4 +98,4 @@ POST {endpoint}/answer  { "day", "promptId", "answer" }      (daily mode only)
 A prompt keeps its seeded estimates until it has `CONFIG.MIN_SAMPLE` answers (200 by default).
 
 ## Content rules
-There are no depictions of people, prophets or companions. Sprites are only places: a dune, a palm, a masjid, domes and the Kaaba. No Quranic verses are used as decoration. The 99 Names prompt never shows names on a miss, and the results screen labels it "The Beautiful Names".
+There are no depictions of prophets or companions. The only figure is an anonymous, faceless rider on a horse; every other sprite is a place: a dune, a palm, a masjid, domes and the Kaaba. No Quranic verses are used as decoration. The 99 Names prompt never shows names on a miss, and the results screen labels it "The Beautiful Names".
