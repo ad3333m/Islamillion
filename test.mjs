@@ -66,7 +66,7 @@ api.SCENES.forEach(sc => {
 });
 ok(api.sceneFor(byId("sahaba"), ansOf("sahaba", "Ali ibn Abi Talib"), () => 0.99) === "khaybar", "Ali always plays Khaybar");
 ok(api.sceneFor(byId("boy-names"), ansOf("boy-names", "Ali"), () => 0.99) === null, "Ali the name plays the ride");
-ok(api.sceneFor(byId("hajj"), byId("hajj").answers[0], () => 0) !== null && api.sceneFor(byId("charity"), byId("charity").answers[0], () => 0) === null, "prompt scenes only where they fit");
+ok(api.sceneFor(byId("hajj"), byId("hajj").answers[0], () => 0) !== null && api.sceneFor(byId("scents"), byId("scents").answers[0], () => 0) === null, "prompt scenes only where they fit");
 ok(round.length === 7 && round.filter(x => x.type !== "name").length === 2, "round = 5 name + 2 quick");
 const ft = api.makeFirst(data.prompts, rnd);
 ok(api.quickScore(ft, ft.correct, 1000, 12).tier === 6 && api.quickScore(ft, ft.correct, 11000, 12).tier === 1 && api.quickScore(ft, null, 0, 12).tier === 0, "quick rounds score by speed");
