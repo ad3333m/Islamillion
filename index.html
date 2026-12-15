@@ -137,6 +137,11 @@ canvas.ride { display: block; width: 100%; aspect-ratio: 256 / 112; background: 
 .result small { display: block; font-size: 20px; color: var(--mut); }
 .result .gain { font: 700 20px var(--f-head); color: var(--tier); }
 .ride-stage .btn { margin-top: 18px; }
+.result small.more { font-size: 16px; margin-top: 4px; }
+.scene-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.scene-grid button { padding: 0; aspect-ratio: 256 / 112; border: 2px solid var(--line); background: var(--bg); color: var(--mut); font: 700 16px var(--f-head); cursor: pointer; }
+.scene-grid button:disabled { cursor: default; opacity: .6; }
+.scene-grid canvas { display: block; width: 100%; height: 100%; }
 .ride-stage .link { margin-top: 10px; }
 
 /* ---------- Results ---------- */
@@ -294,7 +299,7 @@ body[data-look="arcade"] .stats-grid .n { font-size: 16px; }
         <div class="chips" id="topic-list" role="radiogroup" aria-label="Topic"></div>
         <button class="btn alt" id="btn-newrun" type="button" data-copy="newRun"></button>
       </div>
-      <div class="home-tools"><button class="link" id="btn-rules" type="button" data-copy="howToPlay"></button><button class="link" id="btn-test" type="button" data-copy="testRound"></button></div>
+      <div class="home-tools"><button class="link" id="btn-rules" type="button" data-copy="howToPlay"></button><button class="link" id="btn-scenes" type="button" data-copy="scenesLink"></button><button class="link" id="btn-test" type="button" data-copy="testRound"></button></div>
     </section>
 
     <!-- GAME -->
@@ -315,7 +320,7 @@ body[data-look="arcade"] .stats-grid .n { font-size: 16px; }
             <button class="btn" type="submit" data-copy="submit"></button>
           </div>
           <div class="feedback" id="feedback" role="status"></div>
-          <div class="under"><span data-copy="enterHint"></span><button class="link" type="button" id="btn-skip" data-copy="skip"></button></div>
+          <div class="under"><span data-copy="enterHint"></span><button class="link" type="button" id="btn-hint" hidden></button><button class="link" type="button" id="btn-skip" data-copy="skip"></button></div>
         </form>
         <div class="pick" id="pick" hidden></div>
       </div>
@@ -327,7 +332,7 @@ body[data-look="arcade"] .stats-grid .n { font-size: 16px; }
           <canvas class="ride" id="vy-ride" width="256" height="112" aria-hidden="true"></canvas>
           <div class="stops" id="vy-track"></div>
           <div class="status" id="rd-status"></div>
-          <div class="result" id="rd-result" hidden><b id="rd-tier"></b><small id="rd-detail"></small><span class="gain" id="rd-gain"></span></div>
+          <div class="result" id="rd-result" hidden><b id="rd-tier"></b><small id="rd-detail"></small><small class="more" id="rd-more"></small><span class="gain" id="rd-gain"></span></div>
           <button class="btn" type="button" id="btn-next" hidden></button>
           <button class="link" type="button" id="btn-skip-ride" data-copy="skipRide"></button>
         </div>
@@ -359,6 +364,16 @@ body[data-look="arcade"] .stats-grid .n { font-size: 16px; }
     <div class="journey" id="journey-list"></div>
     <p class="fine" data-copy="journeyNote"></p>
     <button class="btn" type="button" data-close data-copy="gotIt"></button>
+  </div>
+</dialog>
+<dialog id="dlg-scenes" aria-labelledby="scenes-title">
+  <div class="card">
+    <button class="ibtn close-x" type="button" data-close aria-label="Close">✕</button>
+    <h3 id="scenes-title" data-copy="scenesTitle"></h3>
+    <p class="fine" id="scenes-count"></p>
+    <canvas class="ride" id="scene-big" width="256" height="112" aria-hidden="true"></canvas>
+    <p class="fine" id="scene-cap"></p>
+    <div class="scene-grid" id="scene-grid"></div>
   </div>
 </dialog>
 <dialog id="dlg-stats" aria-labelledby="stats-title">
@@ -402,6 +417,8 @@ const COPY = {
     "Quick rounds (which came first, odd one out) are tap-to-answer: get it right fast to ride furthest.",
     "Today's 7 are the same for everyone and build your streak.",
     "New run: pick a mode and a topic and play as often as you like. Questions you just played are skipped.",
+    "Stuck? New run gives you one hint per 7 questions: it shows the first letters of some answers, for half points.",
+    "Some answers play a story scene instead of the ride. Find them all under Scenes on the home page.",
     "Modes: Rarest, Most common (popular answers win), Oldest and Newest (history questions, the earliest or latest answer wins), Blitz (short timer), Endless (keep going until you get lost 3 times)."
   ],
   journeyTitle: "The stops",
@@ -448,6 +465,15 @@ const COPY = {
   copyFailed: "Couldn't copy. Select the text below.",
   backHome: "Home",
   statsTitle: "Your rides",
+  scenesLink: "Scenes",
+  scenesTitle: "Scenes found",
+  scenesCount: (n, t) => `${n} of ${t} found. Tap one to watch it again.`,
+  scenesEmpty: "None yet. Some answers have a story scene: find them all.",
+  newScene: "New scene found!",
+  hint: n => `Hint (${n})`,
+  hintText: list => `Hint: ${list}`,
+  hinted: "hint used, half points",
+  alsoRight: list => `Also right: ${list}`,
   statPlayed: "Days",
   statStreak: "Streak",
   statMaxStreak: "Best streak",
@@ -2234,7 +2260,7 @@ function startRound(kind, style, topic) {
   }
   G = { mode: kind, style, topic, dayKey: todayKey, items, i: 0, results: [], raf: null, locked: false,
         seconds: modeOf(style).seconds || CONFIG.SECONDS_PER_PROMPT, quickSeconds: style === "blitz" ? 8 : CONFIG.QUICK_SECONDS,
-        endless: kind === "run" && !!modeOf(style).endless, lives: 3, used: Store.get("recent", []) };
+        endless: kind === "run" && !!modeOf(style).endless, lives: 3, used: Store.get("recent", []), hints: kind === "run" ? 1 : 0 };
   show("screen-game");
   showItem();
 }
@@ -2260,6 +2286,7 @@ function showItem() {
   $("#q-text").textContent = name ? it.prompt.text : it.text;
   $("#q-hint").textContent = name ? m.hint : `${it.sub} · ${COPY.quickHint}`;
   $("#answer-form").hidden = !name; $("#pick").hidden = name;
+  G.hinted = false; $("#btn-hint").hidden = !name || !G.hints; $("#btn-hint").textContent = COPY.hint(G.hints);
   if (name) {
     $("#feedback").textContent = "";
     const input = $("#answer-input"); input.value = ""; input.disabled = false;
@@ -2303,6 +2330,16 @@ function submitAnswer(e) {
   input.select();
 }
 
+function useHint() {
+  if (!G || G.locked || !G.hints || G.hinted) return;
+  const p = G.items[G.i].prompt, top = byRarity(p, null).slice(0, 3);
+  G.hints--; G.hinted = true; $("#btn-hint").hidden = true;
+  $("#q-hint").textContent = COPY.hintText(top.map(a => a.a.replace(/\B\w/g, "_")).join(" · "));
+  $("#answer-input").focus({ preventScroll: true });
+}
+/** A prompt's answers, most common first, leaving out one. */
+function byRarity(p, skip) { return p.answers.filter(a => a !== skip).sort((x, y) => Rarity.pct(p, y) - Rarity.pct(p, x)); }
+
 function pickOption(o, btn) {
   if (!G || G.locked) return;
   G.locked = true; stopTimer();
@@ -2331,6 +2368,8 @@ async function resolveItem(answer, how, ms) {
     if (answer && G.mode === "daily" && !previewDay) Rarity.record(G.dayKey, p.id, answer.a);
     r.short = p.short || p.text;
     r.detail = answer ? (r.when || COPY.oneIn(r.oneIn)) : (p.sacred ? COPY.lostText : `${COPY.lostText} ${examples(p, G.style)}`);
+    if (answer && G.hinted) { r.points = Math.round(r.points / 2); r.detail += ` · ${COPY.hinted}`; }
+    if (answer && !p.sacred) { const s = byRarity(p, answer); r.more = COPY.alsoRight([...new Set([s[0], s[s.length >> 1], s[s.length - 1]])].filter(Boolean).map(a => a.a).join(" · ")); }
   } else {
     r = quickScore(it, answer, ms, G.limit);
     r.short = it.text;
@@ -2364,6 +2403,8 @@ function reveal(r, label) {
     setTimeout(() => $("#btn-skip-ride").focus({ preventScroll: true }), 30);
     if (r.scene) {
       status.textContent = sceneOf(r.scene).caption;
+      const seen = Store.get("scenes", []);
+      if (!seen.includes(r.scene)) { Store.set("scenes", seen.concat(r.scene)); toast(COPY.newScene); }
       Scenes.play(r.scene, { onDone: () => { timer = setTimeout(finish, 500); } });
       return;
     }
@@ -2383,6 +2424,7 @@ function showOutcome(r, stops) {
   const box = $("#rd-result"); box.hidden = false; box.dataset.tier = r.tier;
   $("#rd-tier").textContent = t.name;
   $("#rd-detail").textContent = r.detail || "";
+  $("#rd-more").textContent = r.more || "";
   $("#rd-gain").textContent = `+${r.points} pts`;
   box.classList.remove("enter"); void box.offsetWidth; box.classList.add("enter");
   if (r.tier) Sfx.reveal(r.tier);
@@ -2400,6 +2442,7 @@ function nextItem() {
     const names = pickRun(DATA.prompts, G.style, CONFIG.NAME_PER_ROUND, Math.random, G.topic, G.used);
     G.used = names.map(p => p.id).concat(G.used);
     G.items.push(...buildRound(names, DATA.prompts, Math.random, G.style, G.topic));
+    G.hints++;
   }
   if (G.i < G.items.length - 1) { G.i++; showItem(); } else endRound();
 }
@@ -2457,6 +2500,26 @@ async function copyShare(text) {
     let ok = false; try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
     toast(ok ? COPY.copied : COPY.copyFailed);
   }
+}
+
+/* ---------- Scene collection ---------- */
+function openScenes() {
+  const seen = Store.get("scenes", []), big = $("#scene-big"), grid = $("#scene-grid");
+  const watch = id => { $("#scene-cap").textContent = sceneOf(id).caption; Scenes.play(id, {}); };
+  Scenes.init(big); grid.innerHTML = "";
+  $("#scenes-count").textContent = seen.length ? COPY.scenesCount(seen.length, SCENES.length) : COPY.scenesEmpty;
+  SCENES.forEach(s => {
+    const b = el("button", { type: "button" });
+    if (seen.includes(s.id)) {
+      Scenes.still(s.id, 1);
+      const c = el("canvas", { width: 256, height: 112 }); c.getContext("2d").drawImage(big, 0, 0); b.append(c);
+      b.setAttribute("aria-label", s.caption); b.addEventListener("click", () => watch(s.id));
+    } else { b.textContent = "?"; b.disabled = true; }
+    grid.append(b);
+  });
+  big.hidden = !seen.length; $("#scene-cap").textContent = "";
+  if (seen.length) watch(seen[seen.length - 1]);
+  $("#dlg-scenes").showModal();
 }
 
 /* ---------- Stats ---------- */
@@ -2523,6 +2586,9 @@ async function boot() {
 
   $("#answer-form").addEventListener("submit", submitAnswer);
   $("#btn-skip").addEventListener("click", () => finishItem(null, "skip"));
+$("#btn-hint").addEventListener("click", useHint);
+$("#btn-scenes").addEventListener("click", openScenes);
+$("#dlg-scenes").addEventListener("close", () => { Scenes.skip(); Scenes.init($("#vy-ride")); });
   $("#btn-skip-ride").addEventListener("click", () => G && G.voyage && G.voyage.skip());
   $("#btn-next").addEventListener("click", nextItem);
   $("#btn-play").addEventListener("click", () => startRound("daily"));

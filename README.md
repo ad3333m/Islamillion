@@ -13,6 +13,9 @@ Started as a fork of [YusufElloumi/Islamillion](https://github.com/YusufElloumi/
 - **New run**: play as many extra runs as you like, filtered by topic (Quran, Seerah, History, Worship, Culture), skipping the questions you just played, with a personal best per mode. Six modes: Rarest, Most common (popular answers win), Oldest and Newest (history prompts, the earliest or latest answer wins), Blitz (10 seconds a prompt) and Endless (no question limit, the run ends when you get lost 3 times)
 - Five looks (Manuscript by default, Zellige, Sunset, Arcade, Night), switched with the ◐ button and remembered
 - The reveal is a pixel ride: a rider gallops past each stop and pulls up at the one your answer reached
+- **Hints**: New run gives one hint per 7 questions (first letters of three common answers) for half points.
+- **Also right**: after a correct answer it shows a few other valid answers, so you learn more each round.
+- **Scenes** gallery on the home page collects every story scene you have found; tap one to watch it again.
 - **Story scenes** sometimes replace the ride (always for some answers): Ali lifting the gate of Khaybar, Khalid at Mu'tah, prayer rows, the adhan, tawaf, the ark, the sea parting, Yunus and the whale, the elephant and the birds, the Cave of Thawr, iftar, the Quran, Constantinople, Jerusalem, the astrolabe, Zamzam, plus about 48 more (Badr, Uhud, the Trench, Bilal on the Kaaba, Madinah welcoming the Hijrah, the Green Dome, Arafah, Mina, Sa'i, Laylat al-Qadr, Eid, the fire made cool, the well of Yusuf, the ants, the hoopoe, the cave sleepers, the Night Journey, Hira, the House of Wisdom, Al-Qarawiyyin, the Alhambra, the Taj Mahal, Ibn Battuta, Mansa Musa, Ain Jalut, Umar carrying flour, the well of Uthman and more). No faces are drawn (people have a soft light instead) and prophets are never shown, only signs from their stories. Edit `SCENES` in `index.html` to change what triggers them
 
 ## The journey (rarity tiers)
