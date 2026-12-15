@@ -4,13 +4,14 @@
 
 Play: https://islamickrillion.pages.dev (mirror: https://ad3333m.github.io/Islamillion/)
 
-Started as a fork of [YusufElloumi/Islamillion](https://github.com/YusufElloumi/Islamillion), since rebuilt with its own look, name and question types. It adds 24 new prompt sets (54 in total, about 1,550 accepted answers): women and places of the Quran, non-prophet figures, Juz 'Amma, wudu, parts of salah, articles of faith, the Hereafter, names of the Quran, dhikr, caliphs, sultans and commanders, reciters, fiqh rulings, the Prophet's family and names, Seerah events, special prayers, clothing, female companions, seats of learning, Eid and Sunnah foods, and charity.
+Started as a fork of [YusufElloumi/Islamillion](https://github.com/YusufElloumi/Islamillion), since rebuilt with its own look, name and question types. It has 150 prompt sets (about 3,950 accepted answers) across Quran, Seerah, History, Worship and Culture.
 
 - 7 questions a day, the same for every player (chosen by UTC date): 5 "name one" prompts (25 seconds each) and 2 quick rounds
 - **Quick rounds** are built from the same data: *Which came first?* (from the `t` years) and *Odd one out* (three answers from one prompt plus one from another topic). Tap the right one; the faster, the further you ride
 - Six stops on the journey, scored by how rare your answer is
 - Results screen with a copyable share grid, a test mode, streaks and stats (stored in `localStorage`)
-- **New run**: play as many extra runs as you like, filtered by topic (Quran, Seerah, History, Worship, Culture), skipping the questions you just played, with a personal best per mode. Five modes: Rarest, Most common (popular answers win), Oldest and Newest (history prompts, the earliest or latest answer wins), and Blitz (10 seconds a prompt)
+- **New run**: play as many extra runs as you like, filtered by topic (Quran, Seerah, History, Worship, Culture), skipping the questions you just played, with a personal best per mode. Six modes: Rarest, Most common (popular answers win), Oldest and Newest (history prompts, the earliest or latest answer wins), Blitz (10 seconds a prompt) and Endless (no question limit, the run ends when you get lost 3 times)
+- Five looks (Manuscript by default, Zellige, Sunset, Arcade, Night), switched with the ◐ button and remembered
 - The reveal is a pixel ride: a rider gallops past each stop and pulls up at the one your answer reached
 
 ## The journey (rarity tiers)
